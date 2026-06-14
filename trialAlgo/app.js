@@ -241,7 +241,7 @@ function actionText(a) {
   if (a === "DOUBLE_CLAIM") return "开始双倍奖励演算";
   if (a === "GIVE_UP") return "放弃并重开";
   if (a === "NO_CHALLENGE") return "无剩余奖励次数";
-  if (a === "OVERLOAD_ZERO") return "当前状态已被溢出规则记为0";
+  if (a === "OVERLOAD_ZERO") return "已溢出，可更改计入溢出规则重新计算";
   return a;
 }
 
@@ -672,6 +672,9 @@ function finishAndResetRound() {
 function computeAndRender() {
   const payload = parsePayload();
   const data = evalState(payload);
+  if (data.action === "DOUBLE_CLAIM" || data.action === "DRAW_LOCK_1") {
+    setLockedDouble(true);
+   }
   render(data);
   renderDrawStack();
   return { payload, data };
