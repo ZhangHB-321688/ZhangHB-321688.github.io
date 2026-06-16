@@ -1,4 +1,5 @@
 let countNextBattle = true;
+let rewardCounter = null;
 
 function $(id) {
   return document.getElementById(id);
@@ -162,7 +163,7 @@ function readIntArray(prefix) {
 
 function readRewards() {
   const raw = $("rewards").value.trim();
-  if (!raw) throw new Error("rewards is empty");
+  if (!raw) throw new Error("请输入奖励挡位");
   const parts = raw.split(/[\s,]+/).filter(Boolean);
   if (parts.length !== 11 && parts.length !== 22 && parts.length !== 25) throw new Error(`奖励挡位数量应为11、22或25个（当前${parts.length}个）`);
   return parts.map((s) => Frac.from(s.trim()));
@@ -351,6 +352,7 @@ function resetResourceRow() {
     if (!el) continue;
     el.value = el.defaultValue;
   }
+  rewardCounter = null;
   computeAndRender();
 }
 
@@ -778,6 +780,7 @@ function computeAndRender() {
    }
   render(data);
   renderDrawStack();
+  renderRewardCounter();
   return { payload, data };
 }
 
@@ -821,6 +824,27 @@ function drawRandom() {
   drawPoint(chosen);
 }
 
+function addToRewardCounter(v) {
+  if (!rewardCounter) {
+    rewardCounter = v;
+  } else {
+    rewardCounter = rewardCounter.add(v);
+  }
+  renderRewardCounter();
+}
+
+function renderRewardCounter() {
+  const el = $("rewardCounter");
+  if (!el) return;
+  if (!rewardCounter) {
+    el.textContent = "0";
+    el.title = "";
+    return;
+  }
+  el.textContent = rewardCounter.d === 1n ? rewardCounter.n.toString() : rewardCounter.toDecimal(0);
+  el.title = "";
+}
+
 function claimReward() {
   const n = readInt("remainingChallenges");
   const doubleEnabled = readLockedDouble();
@@ -833,6 +857,18 @@ function claimReward() {
   }
 
   setInt("remainingChallenges", n - 1);
+  // 读取当前总点数对应的奖励值，累加到奖励计数器中
+  const currentPoints = readInt("totalPoints");
+  const rewards = readRewards();
+  const reward = rewardAt(rewards, currentPoints);
+  // 如果开启了双倍奖励，奖励值翻倍
+  if (doubleEnabled) {
+    const doubledReward = reward.mul(2n);
+    addToRewardCounter(doubledReward);
+  } else {
+    addToRewardCounter(reward);
+  }
+
   finishAndResetRound();
 }
 
@@ -893,6 +929,7 @@ window.addEventListener("DOMContentLoaded", () => {
   setLockedDouble(readLockedDouble());
   setCountNextBattle(readCountNextBattle());
   renderDrawStack();
+  renderRewardCounter();
 
   $("btnEval").addEventListener("click", () => runSafely(() => computeAndRender()));
   $("btnReset").addEventListener("click", () => runSafely(() => resetRound()));
