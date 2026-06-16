@@ -84,6 +84,12 @@ header h1 {
   gap: 10px;
 }
 
+.row.six {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
 .input-group {
   padding: 12px;
   margin-bottom: 12px;
@@ -178,6 +184,23 @@ button.secondary {
 .help-popover-card {
   position: absolute;
   top: calc(100% + 8px);
+  left: 0;
+  width: 260px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(15, 23, 42, 0.92);
+  z-index: 10;
+}
+
+.help-popover-card-right {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: auto;
   right: 0;
   width: 260px;
   padding: 10px 12px;
@@ -294,7 +317,7 @@ button.secondary {
 
 .kv {
   display: grid;
-  grid-template-columns: 180px 1fr;
+  grid-template-columns: 100px 1fr;
   gap: 10px;
   padding: 6px 0;
   border-bottom: 1px solid rgba(15, 23, 42, 0.10);
@@ -331,7 +354,7 @@ button.secondary {
 
 .bar {
   display: grid;
-  grid-template-columns: 46px 1fr 260px;
+  grid-template-columns: 40px 1fr 120px;
   gap: 10px;
   align-items: center;
 }

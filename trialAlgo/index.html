@@ -20,12 +20,13 @@
         <div class="input-group">
           <div class="row">
             <label>初始铭牌库(1~5点)</label>
-            <div class="inline">
+            <div class="row six">
               <input id="init1" type="number" value="" min="0" />
               <input id="init2" type="number" value="" min="0" />
               <input id="init3" type="number" value="" min="0" />
               <input id="init4" type="number" value="" min="0" />
               <input id="init5" type="number" value="" min="0" />
+              <button id="btnClearInit" type="button" class="secondary">清空</button>
             </div>
           </div>
 
@@ -83,7 +84,7 @@
               </select>
               <details class="help-popover">
                 <summary class="help-popover-btn">?</summary>
-                <div class="help-popover-card">
+                <div class="help-popover-card-right">
                   计入所有溢出部分：如果你能打过所有溢出部分，就选择此项<br>
                   不计入两层溢出部分：如果两次溢出打不过，就选此项<br>
                   不计入溢出部分：一层溢出也打不过，就选此项。
@@ -143,6 +144,15 @@
 
       <section class="card">
         <h2>输出</h2>
+        <div class="row">
+          <label>点数概率呈现方式</label>
+          <button id="countNextBattle" type="button" class="toggle-btn" aria-pressed="true">
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+            <span class="toggle-label">下一场战斗</span>
+          </button>
+        </div>
         <div class="kv">
           <div class="k">建议下一步</div>
           <div id="action" class="v">-</div>

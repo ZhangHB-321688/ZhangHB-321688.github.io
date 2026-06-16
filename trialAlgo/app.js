@@ -1,3 +1,5 @@
+let countNextBattle = true;
+
 function $(id) {
   return document.getElementById(id);
 }
@@ -162,12 +164,20 @@ function readRewards() {
   const raw = $("rewards").value.trim();
   if (!raw) throw new Error("rewards is empty");
   const parts = raw.split(/[\s,]+/).filter(Boolean);
-  if (parts.length !== 11) throw new Error("rewards must have 11 numbers");
+  if (parts.length !== 11 && parts.length !== 22 && parts.length !== 25) throw new Error(`奖励挡位数量应为11、22或25个（当前${parts.length}个）`);
   return parts.map((s) => Frac.from(s.trim()));
 }
 
 function mod11(x) {
   return ((x % 11) + 11) % 11;
+}
+
+function mod22(x) {
+  return ((x % 22) + 22) % 22;
+}
+
+function norm25(x) {
+  return x > 25 ? 25 : x;
 }
 
 function zeroDist() {
@@ -218,7 +228,9 @@ function compareResult(candidate, best) {
 }
 
 function rewardAt(rewards, points) {
-  return rewards[mod11(points)];
+  if (rewards.length === 11) return rewards[mod11(points)];
+  if (rewards.length === 22) return rewards[mod22(points)];
+  if (rewards.length === 25) return rewards[norm25(points)];
 }
 
 function overloadLimit(mode) {
@@ -248,8 +260,9 @@ function actionText(a) {
 function fmtFrac(x, decimals = 6) {
   if (!x) return "-";
   const frac = x.toFractionString();
-  const dec = x.toDecimal(decimals);
-  if (frac.length > 16) return dec;
+  // 保留两位有效小数
+  const dec = x.toDecimal(2);
+  if (frac.length > 8) return dec;
   return `${dec}(${frac})`;
 }
 
@@ -262,7 +275,7 @@ function applyFracText(el, x, decimals = 6) {
   }
   const frac = x.toFractionString();
   el.textContent = fmtFrac(x, decimals);
-  el.title = frac.length > 16 ? frac : "";
+  el.title = frac.length > 8 ? frac : "";
 }
 
 function applyRewardText(el, x) {
@@ -367,6 +380,33 @@ function toggleLockedDouble() {
   }
 }
 
+function readCountNextBattle() {
+  const el = $("countNextBattle");
+  return !!(el && el.getAttribute("aria-pressed") === "true");
+}
+
+function setCountNextBattle(v) {
+  const el = $("countNextBattle");
+  if (!el) return;
+  const enabled = !!v;
+  countNextBattle = enabled;
+  el.setAttribute("aria-pressed", enabled ? "true" : "false");
+  const label = el.querySelector(".toggle-label");
+  if (label) label.textContent = enabled ? "下一次战斗" : "本次抽卡（重开计为0）";
+}
+
+function toggleCountNextBattle() {
+  const prev = readCountNextBattle();
+  setCountNextBattle(!prev);
+  try {
+    $("err").textContent = "";
+    computeAndRender();
+  } catch (e) {
+    setCountNextBattle(prev);
+    $("err").textContent = String(e && e.message ? e.message : e);
+  }
+}
+
 function parsePayload() {
   $("err").textContent = "";
   return {
@@ -398,7 +438,7 @@ function evalState(payload) {
   if (!Array.isArray(init) || init.length !== 5) throw new Error("initial_card_nums length must be 5");
   if (!Array.isArray(cur) || cur.length !== 5) throw new Error("card_nums length must be 5");
   if (init.some((x) => x < 0) || cur.some((x) => x < 0)) throw new Error("card nums must be >= 0");
-  if (!Array.isArray(rewards) || rewards.length !== 11) throw new Error("rewards length must be 11");
+  if (!Array.isArray(rewards) || (rewards.length !== 11 && rewards.length !== 22 && rewards.length !== 25)) throw new Error(`奖励挡位数量应为11、22或25个`);
   if (alreadyDrawn < 0 || alreadyDrawn > 5) throw new Error("already_drawn must be in [0,5]");
   if (remainingChallenges < 0 || remainingDoubles < 0 || remainingGiveups < 0) {
     throw new Error("remaining values must be >= 0");
@@ -454,14 +494,30 @@ function evalState(payload) {
   }
 
   function solvePre(cards, points, drawn, t, k, a) {
-    const key = `${cardsKey(cards)}|${points}|${drawn}|${t}|${k}|${a}`;
+    const key = `${cardsKey(cards)}|${points}|${drawn}|${t}|${k}|${a}|${overloadMode}`;
     const cached = preMemo.get(key);
     if (cached) return cached;
 
     if (isOverloaded(points, overloadMode)) {
-      const out = zeroResult("OVERLOAD_ZERO");
-      preMemo.set(key, out);
-      return out;
+      let overload_best = zeroResult("OVERLOAD_ZERO");
+      if (a > 0 && drawn > 0) {
+        const candidate = cloneResult(startState(t, k, a - 1), "GIVE_UP");
+        if (compareResult(candidate, overload_best)) {
+          overload_best = candidate;
+        }
+      }
+      if (a == 0 && drawn > 0) {
+        const candidate = cloneResult(startState(t - 1, k, a), "GIVE_UP");
+        if (compareResult(candidate, overload_best)) {
+          overload_best = candidate;
+        }
+      }
+      preMemo.set(key, overload_best);
+      if(!countNextBattle){
+        overload_best.dist = zeroDist();
+      }
+      return overload_best;
+
     }
     if (t === 0) {
       const out = zeroResult("NO_CHALLENGE");
@@ -525,13 +581,23 @@ function evalState(payload) {
     if (a > 0 && drawn > 0) {
       const restarted = startState(t, k, a - 1);
       const candidate = cloneResult(restarted, "GIVE_UP");
-      if (!compareResult(best,candidate)) best = candidate;
+      if (!compareResult(best,candidate)){
+        best = candidate;
+        if (!countNextBattle){
+          best.dist = zeroDist();
+        }
+      }
     }
 
     if (a == 0 && drawn > 0) {
       const restarted = startState(t - 1, k, a);
       const candidate = cloneResult(restarted, "GIVE_UP");
-      if (!compareResult(best,candidate)) best = candidate;
+      if (!compareResult(best,candidate)){
+        best = candidate;
+        if (!countNextBattle){
+          best.dist = zeroDist();
+        }
+      }
     }
 
     preMemo.set(key, best);
@@ -539,15 +605,31 @@ function evalState(payload) {
   }
 
   function solvePost(cards, points, drawn, t, k, a, lockedDouble) {
-    const key = `${cardsKey(cards)}|${points}|${drawn}|${t}|${k}|${a}|${lockedDouble}`;
+    const key = `${cardsKey(cards)}|${points}|${drawn}|${t}|${k}|${a}|${lockedDouble}|${overloadMode}`;
     const cached = postMemo.get(key);
     if (cached) return cached;
 
     if (isOverloaded(points, overloadMode)) {
-      const out = zeroResult("OVERLOAD_ZERO");
-      postMemo.set(key, out);
-      return out;
-    }
+      let overload_best = zeroResult("OVERLOAD_ZERO");
+      if (a > 0 && drawn > 0) {
+        const candidate = cloneResult(startState(t, k, a - 1), "GIVE_UP");
+        if (compareResult(candidate, overload_best)) {
+          overload_best = candidate;
+        }
+      }
+      if (a == 0 && drawn > 0) {
+        const candidate = cloneResult(startState(t - 1, k, a), "GIVE_UP");
+        if (compareResult(candidate, overload_best)) {
+          overload_best = candidate;
+        }
+      }
+      postMemo.set(key, overload_best);
+      if(!countNextBattle){
+        overload_best.dist = zeroDist();
+      }
+      return overload_best;
+
+    } 
     if (t === 0) {
       const out = zeroResult("NO_CHALLENGE");
       postMemo.set(key, out);
@@ -578,13 +660,23 @@ function evalState(payload) {
     if (a > 0) {
       const restarted = startState(t, k, a - 1);
       const candidate = cloneResult(restarted, "GIVE_UP");
-      if (!compareResult(best,candidate)) best = candidate;
+      if (!compareResult(best,candidate)){
+        best = candidate;
+        if (!countNextBattle){
+          best.dist = zeroDist();
+        }
+      }
     }
 
     if (a == 0) {
       const restarted = startState(t - 1, k, a);
       const candidate = cloneResult(restarted, "GIVE_UP");
-      if (!compareResult(best,candidate)) best = candidate;
+      if (!compareResult(best,candidate)) {
+        best = candidate;
+        if (!countNextBattle){
+          best.dist = zeroDist();
+        }
+      }
     }
 
     postMemo.set(key, best);
@@ -635,8 +727,8 @@ function render(data) {
     const num = document.createElement("div");
     num.className = "num";
     const frac = row.p.toFractionString();
-    num.textContent = frac.length > 16 ? pct(pf) : `${pct(pf)} (${frac})`;
-    num.title = frac.length > 16 ? frac : "";
+    num.textContent = frac.length > 8 ? pct(pf) : `${pct(pf)} (${frac})`;
+    num.title = frac.length > 8 ? frac : "";
 
     line.appendChild(lab);
     line.appendChild(track);
@@ -670,6 +762,15 @@ function finishAndResetRound() {
 }
 
 function computeAndRender() {
+  const allInitFilled = [1, 2, 3, 4, 5].every((i) => {
+    const v = $("init" + i).value.trim();
+    return v !== "" && !isNaN(Number(v));
+  });
+  if (!allInitFilled) {
+    $("action").textContent = "请填入数据";
+    if ($("floatActionText")) $("floatActionText").textContent = "请填入数据";
+    return {};
+  }
   const payload = parsePayload();
   const data = evalState(payload);
   if (data.action === "DOUBLE_CLAIM" || data.action === "DRAW_LOCK_1") {
@@ -790,10 +891,17 @@ function runSafely(fn) {
 
 window.addEventListener("DOMContentLoaded", () => {
   setLockedDouble(readLockedDouble());
+  setCountNextBattle(readCountNextBattle());
   renderDrawStack();
 
   $("btnEval").addEventListener("click", () => runSafely(() => computeAndRender()));
   $("btnReset").addEventListener("click", () => runSafely(() => resetRound()));
+  if ($("btnClearInit")) $("btnClearInit").addEventListener("click", () => {
+    for (let i = 1; i <= 5; i++) {
+      $("init" + i).value = "";
+      $("cur" + i).value = "";
+    }
+  });
 
   $("btnDraw1").addEventListener("click", () => runSafely(() => drawPoint(1)));
   $("btnDraw2").addEventListener("click", () => runSafely(() => drawPoint(2)));
@@ -807,6 +915,26 @@ window.addEventListener("DOMContentLoaded", () => {
   if ($("btnFail")) $("btnFail").addEventListener("click", () => runSafely(() => failChallenge()));
   if ($("btnGiveUp")) $("btnGiveUp").addEventListener("click", () => runSafely(() => giveUpRound()));
   if ($("lockedDouble")) $("lockedDouble").addEventListener("click", () => toggleLockedDouble());
+  if ($("countNextBattle")) $("countNextBattle").addEventListener("click", () => toggleCountNextBattle());
+
+  // 初始铭牌库填满后，若当前库为空，自动复制并计算
+  for (let i = 1; i <= 5; i++) {
+    const el = $("init" + i);
+    if (!el) continue;
+    el.addEventListener("blur", () => {
+      const allInitFilled = [1, 2, 3, 4, 5].every((j) => {
+        const v = $("init" + j).value.trim();
+        return v !== "" && !isNaN(Number(v));
+      });
+      const allCurEmpty = [1, 2, 3, 4, 5].every((j) => {
+        return $("cur" + j).value.trim() === "";
+      });
+      if (allInitFilled && allCurEmpty) {
+        copyCurFromInit();
+        computeAndRender();
+      }
+    });
+  }
 
   const floatAction = $("floatAction");
   const actionEl = $("action");
