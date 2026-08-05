@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>终末地萨卡兹工具</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0b1220;
+        --card: rgba(255, 255, 255, 0.06);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.72);
+        --btn: rgba(255, 255, 255, 0.1);
+        --btn-hover: rgba(255, 255, 255, 0.16);
+        --border: rgba(255, 255, 255, 0.14);
+        --input-bg: rgba(0, 0, 0, 0.2);
+        --accent: rgba(99, 102, 241, 0.85);
+      }
+
+      @font-face {
+        font-family: "EndfieldSarkaz";
+        src: url("./EndfieldByButan.ttf") format("truetype");
+        font-display: swap;
+      }
+
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f6f7fb;
+          --card: rgba(0, 0, 0, 0.04);
+          --text: rgba(0, 0, 0, 0.88);
+          --muted: rgba(0, 0, 0, 0.6);
+          --btn: rgba(0, 0, 0, 0.06);
+          --btn-hover: rgba(0, 0, 0, 0.1);
+          --border: rgba(0, 0, 0, 0.12);
+          --input-bg: rgba(255, 255, 255, 0.8);
+        }
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(1200px 800px at 10% 10%, rgba(99, 102, 241, 0.18), transparent 60%),
+          radial-gradient(900px 700px at 90% 20%, rgba(16, 185, 129, 0.14), transparent 55%),
+          var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji",
+          "Segoe UI Emoji";
+      }
+
+      .card {
+        width: min(860px, calc(100% - 32px));
+        padding: 28px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--card);
+        backdrop-filter: blur(10px);
+      }
+
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 30px;
+        letter-spacing: 0.02em;
+      }
+
+      a.back {
+        color: inherit;
+        text-decoration: none;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--btn);
+        font-weight: 600;
+        transition: background 120ms ease, transform 120ms ease, border-color 120ms ease;
+      }
+
+      a.back:hover {
+        background: var(--btn-hover);
+        transform: translateY(-1px);
+      }
+
+      a.back:active {
+        transform: translateY(0);
+      }
+
+      p.desc {
+        margin: 0 0 20px 0;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+
+      .grid {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      @media (max-width: 720px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      label {
+        font-weight: 600;
+        font-size: 14px;
+      }
+
+      .key-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--card);
+      }
+
+      .key-row label {
+        white-space: nowrap;
+      }
+
+      .key-row input[type="number"] {
+        width: 140px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--input-bg);
+        color: var(--text);
+        font-size: 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        outline: none;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
+        box-sizing: border-box;
+      }
+
+      .key-row input[type="number"]:focus {
+        border-color: rgba(99, 102, 241, 0.5);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+      }
+
+      .key-row .hint {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 220px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--input-bg);
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 14px;
+        line-height: 1.6;
+        resize: vertical;
+        outline: none;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
+        box-sizing: border-box;
+      }
+
+      textarea:focus {
+        border-color: rgba(99, 102, 241, 0.5);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+      }
+
+      textarea.use-sarkaz {
+        font-family: "EndfieldSarkaz", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 18px;
+        letter-spacing: 0.04em;
+      }
+
+      textarea.use-large {
+        font-size: 22px;
+      }
+
+      textarea.use-sarkaz.use-large {
+        font-size: 26px;
+      }
+
+      .toggles-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+
+      .field-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--btn);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+        transition: background 120ms ease, border-color 120ms ease;
+      }
+
+      .toggle-btn:hover {
+        background: var(--btn-hover);
+      }
+
+      .toggle-btn[aria-pressed="true"] {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(16, 185, 129, 0.22));
+        border-color: rgba(99, 102, 241, 0.45);
+      }
+
+      .toggle-track {
+        position: relative;
+        width: 34px;
+        height: 18px;
+        border-radius: 999px;
+        background: rgba(127, 127, 127, 0.35);
+        transition: background 160ms ease;
+      }
+
+      .toggle-btn[aria-pressed="true"] .toggle-track {
+        background: var(--accent);
+      }
+
+      .toggle-thumb {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        transition: transform 160ms ease;
+      }
+
+      .toggle-btn[aria-pressed="true"] .toggle-thumb {
+        transform: translateX(16px);
+      }
+
+      .actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        align-items: center;
+        margin-top: 24px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        padding: 12px 22px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--btn);
+        color: var(--text);
+        font-weight: 600;
+        font-size: 15px;
+        cursor: pointer;
+        transition: background 120ms ease, transform 120ms ease, border-color 120ms ease;
+        user-select: none;
+      }
+
+      button:hover {
+        background: var(--btn-hover);
+        transform: translateY(-1px);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      button.primary {
+        background: linear-gradient(135deg, rgba(99, 102, 241, 0.85), rgba(16, 185, 129, 0.75));
+        border-color: transparent;
+        color: #fff;
+      }
+
+      button.primary:hover {
+        filter: brightness(1.06);
+      }
+
+      button.secondary {
+        background: var(--btn);
+      }
+
+      a.button-download {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        padding: 12px 22px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-weight: 600;
+        font-size: 15px;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 120ms ease, transform 120ms ease, border-color 120ms ease;
+        user-select: none;
+      }
+
+      a.button-download:hover {
+        background: var(--btn-hover);
+        transform: translateY(-1px);
+      }
+
+      a.button-download:active {
+        transform: translateY(0);
+      }
+
+      a.button-download.secondary {
+        background: var(--btn);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <header>
+        <h1>终末地萨卡兹转换工具</h1>
+        <a class="back" href="../toolbox.html">返回工具箱</a>
+      </header>
+      <p class="desc">终末地1.3及之前将文本编码为萨卡兹语的方式。1.2及之前的加密没有使用凯撒加密，1.3的加密使用了凯撒加密。1.4开始的加密规律彻底无法破解。</p>
+
+      <div class="key-row">
+        <label for="caesarKey">凯撒密钥</label>
+        <input id="caesarKey" type="number" value="0" step="1" />
+        <span class="hint">编码时使用 (Unicode + 密钥) mod 56 作为索引，默认 0 等价于1.2及之前的加密方式。</span>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <div class="field-header">
+            <label for="input">输入文本</label>
+          </div>
+          <textarea id="input" placeholder="在这里输入要编码的文本……"></textarea>
+        </div>
+        <div class="field">
+          <div class="field-header">
+            <label for="output">输出文本</label>
+            <div class="toggles-row">
+              <button id="btnToggleLarge" class="toggle-btn" type="button" aria-pressed="false">
+                <span class="toggle-track">
+                  <span class="toggle-thumb"></span>
+                </span>
+                <span class="toggle-label">大字体</span>
+              </button>
+              <button id="btnToggleFont" class="toggle-btn" type="button" aria-pressed="false">
+                <span class="toggle-track">
+                  <span class="toggle-thumb"></span>
+                </span>
+                <span class="toggle-label">萨卡兹字体</span>
+              </button>
+            </div>
+          </div>
+          <textarea id="output" readonly placeholder="转换后的结果会显示在这里……"></textarea>
+        </div>
+      </div>
+
+      <div class="actions" style="justify-content: space-between; margin-top: 16px;">
+        <div class="toggles-row" style="flex: 1;">
+          <button id="btnToggleWhitespace" class="toggle-btn" type="button" aria-pressed="false">
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+            <span class="toggle-label">换行和空格也转换</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btnConvert" class="primary" type="button">转换</button>
+        <button id="btnClear" class="secondary" type="button">清空</button>
+        <button id="btnCopy" class="secondary" type="button">复制结果</button>
+        <a id="btnDownload" class="button-download secondary" href="./EndfieldByButan.ttf" download="EndfieldByButan.ttf">下载字体</a>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        const MAP = "gkamztlbdqiyfucxbhsjoprnweygtjmevchdxsanqolkrvwiypjzquhe";
+
+        function encode(text, encodeWhitespace, key) {
+          key = Number(key) || 0;
+          let result = "";
+          for (let i = 0; i < text.length; i++) {
+            const ch = text.charAt(i);
+            if (!encodeWhitespace && (ch === " " || ch === "\n" || ch === "\r" || ch === "\t")) {
+              result += ch;
+            } else {
+              const idx = (((text.charCodeAt(i) + key) % 56) + 56) % 56;
+              result += MAP.charAt(idx);
+            }
+          }
+          return result;
+        }
+
+        function readCaesarKey() {
+          const v = parseInt(caesarKeyEl.value, 10);
+          return Number.isFinite(v) ? v : 0;
+        }
+
+        function runEncode() {
+          const encodeWs = btnToggleWhitespace.getAttribute("aria-pressed") === "true";
+          outputEl.value = encode(inputEl.value, encodeWs, readCaesarKey());
+        }
+
+        const inputEl = document.getElementById("input");
+        const outputEl = document.getElementById("output");
+        const btnConvert = document.getElementById("btnConvert");
+        const btnClear = document.getElementById("btnClear");
+        const btnCopy = document.getElementById("btnCopy");
+        const btnToggleFont = document.getElementById("btnToggleFont");
+        const btnToggleLarge = document.getElementById("btnToggleLarge");
+        const btnToggleWhitespace = document.getElementById("btnToggleWhitespace");
+        const caesarKeyEl = document.getElementById("caesarKey");
+
+        function bindToggle(btn, onChange) {
+          btn.addEventListener("click", function () {
+            const pressed = btn.getAttribute("aria-pressed") === "true";
+            const next = !pressed;
+            btn.setAttribute("aria-pressed", next ? "true" : "false");
+            const label = btn.querySelector(".toggle-label");
+            if (label) {
+              const base = label.dataset.base || label.textContent.replace(" ✓", "");
+              label.dataset.base = base;
+              label.textContent = next ? base + " ✓" : base;
+            }
+            onChange(next);
+          });
+        }
+
+        bindToggle(btnToggleFont, function (on) {
+          outputEl.classList.toggle("use-sarkaz", on);
+        });
+
+        bindToggle(btnToggleLarge, function (on) {
+          outputEl.classList.toggle("use-large", on);
+        });
+
+        bindToggle(btnToggleWhitespace, function (_on) {
+          if (outputEl.value && inputEl.value) runEncode();
+        });
+
+        btnConvert.addEventListener("click", runEncode);
+
+        caesarKeyEl.addEventListener("input", function () {
+          if (outputEl.value && inputEl.value) runEncode();
+        });
+
+        caesarKeyEl.addEventListener("change", function () {
+          if (outputEl.value && inputEl.value) runEncode();
+        });
+
+        btnClear.addEventListener("click", function () {
+          inputEl.value = "";
+          outputEl.value = "";
+        });
+
+        btnCopy.addEventListener("click", async function () {
+          const text = outputEl.value;
+          if (!text) return;
+          try {
+            await navigator.clipboard.writeText(text);
+            const orig = btnCopy.textContent;
+            btnCopy.textContent = "已复制！";
+            setTimeout(() => {
+              btnCopy.textContent = orig;
+            }, 1200);
+          } catch (e) {
+            outputEl.select();
+            document.execCommand("copy");
+            const orig = btnCopy.textContent;
+            btnCopy.textContent = "已复制！";
+            setTimeout(() => {
+              btnCopy.textContent = orig;
+            }, 1200);
+          }
+        });
+
+        inputEl.addEventListener("keydown", function (e) {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+            e.preventDefault();
+            btnConvert.click();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
